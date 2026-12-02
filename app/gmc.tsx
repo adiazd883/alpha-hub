@@ -982,7 +982,8 @@ function MonthlyView({ items }: { items: GmcItem[] }) {
 type AccountRow = { item: GmcItem; expected: string; done: string | null };
 
 function GmcAccountability({ items }: { items: GmcItem[] }) {
-  // Se puede llegar hasta la semana en curso para ver cómo van.
+  // Semana/mes en curso: solo para marcar "en curso". Se puede
+  // navegar libremente hacia atrás y hacia adelante.
   const lastWeek = iso(mondayOf(new Date()));
   const [weekSel, setWeekStart] = useState(iso(addDays(mondayOf(new Date()), -7)));
   // Por semana o por mes (mes completo, hasta el mes en curso).
@@ -995,8 +996,7 @@ function GmcAccountability({ items }: { items: GmcItem[] }) {
   };
   const moverMes = (n: number) => {
     const [y, m] = mes.split("-").map(Number);
-    const next = iso(new Date(y, m - 1 + n, 1)).slice(0, 7);
-    if (next <= thisMonth) setMes(next);
+    setMes(iso(new Date(y, m - 1 + n, 1)).slice(0, 7));
   };
   const weekStart = porMes ? `${mes}-01` : weekSel;
   const weekEnd = porMes ? finDeMes(mes) : iso(addDays(parse(weekSel), 6));
@@ -1094,10 +1094,9 @@ function GmcAccountability({ items }: { items: GmcItem[] }) {
               <input
                 type="month"
                 value={mes}
-                max={thisMonth}
                 onChange={(e) => {
                   if (!e.target.value) return;
-                  setMes(e.target.value > thisMonth ? thisMonth : e.target.value);
+                  setMes(e.target.value);
                 }}
               />
             </label>
@@ -1105,7 +1104,6 @@ function GmcAccountability({ items }: { items: GmcItem[] }) {
               type="button"
               className="accountabilityArrowButton"
               onClick={() => moverMes(1)}
-              disabled={mes >= thisMonth}
               title="Mes siguiente"
             >
               ›
@@ -1126,11 +1124,9 @@ function GmcAccountability({ items }: { items: GmcItem[] }) {
             <input
               type="date"
               value={weekSel}
-              max={iso(addDays(parse(lastWeek), 6))}
               onChange={(e) => {
                 if (!e.target.value) return;
-                const monday = iso(mondayOf(parse(e.target.value)));
-                setWeekStart(monday > lastWeek ? lastWeek : monday);
+                setWeekStart(iso(mondayOf(parse(e.target.value))));
               }}
             />
           </label>
@@ -1138,7 +1134,6 @@ function GmcAccountability({ items }: { items: GmcItem[] }) {
             type="button"
             className="accountabilityArrowButton"
             onClick={() => setWeekStart(iso(addDays(parse(weekSel), 7)))}
-            disabled={weekSel >= lastWeek}
             title="Semana siguiente"
           >
             ›
