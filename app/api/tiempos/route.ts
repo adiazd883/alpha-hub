@@ -190,12 +190,16 @@ export async function POST(req: NextRequest) {
     const libre = ACTIVIDADES_LIBRES.includes(actividad);
     const otro = libre ? str(body.otro, 150) : "";
     if (libre && !otro) return fail("Escribe qué actividad hiciste");
-    const kpi = puesto === "analista" ? str(body.kpi, 10) : "";
-    if (puesto === "analista" && !KPIS_ANALISTA.includes(kpi)) return fail("Indica si es para DCL o CVL");
-    // Sin cliente: actividades internas de GMC = "INTERNO"; Atty = "NO APLICA".
+    // Actividades internas (Training, Registros…) no llevan cliente ni KPI.
+    const interna = SIN_CLIENTE.has(actividad);
+    const kpi = puesto === "analista" && !interna ? str(body.kpi, 10) : "";
+    if (puesto === "analista" && !interna && !KPIS_ANALISTA.includes(kpi)) {
+      return fail("Indica si es para DCL o CVL");
+    }
+    // Sin cliente: actividades internas = "INTERNO"; Atty = "NO APLICA".
     const cliente =
       str(body.cliente).toUpperCase() ||
-      (enAtty ? "NO APLICA" : enGmc && SIN_CLIENTE.has(actividad) ? "INTERNO" : "");
+      (enAtty ? "NO APLICA" : interna ? "INTERNO" : "");
     if (!cliente) return fail("Escribe el cliente");
 
     let inicio: string;
