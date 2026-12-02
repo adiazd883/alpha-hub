@@ -441,9 +441,9 @@ function EntryForm({
   const [actividad, setActividad] = useState(editing?.actividad || "");
   const [otro, setOtro] = useState(editing?.otro || "");
   const [cliente, setCliente] = useState(editing?.cliente || "");
-  // GMC: el cliente es opcional en actividades internas; Atty: siempre.
-  const clienteOpcional =
-    vista === "atty" || (vista === "gmc" && data.sinCliente.includes(actividad));
+  // Actividades internas (Training, Registros…): sin cliente ni KPI, en cualquier vista.
+  const interna = data.sinCliente.includes(actividad);
+  const clienteOpcional = vista === "atty" || interna;
   const [mode, setMode] = useState<"timer" | "manual">(editing || running ? "manual" : "timer");
   const [fecha, setFecha] = useState(editing ? mxDate(editing.inicio) : clock.today);
   const [inicio, setInicio] = useState(editing ? mxTime(editing.inicio) : "");
@@ -567,7 +567,7 @@ function EntryForm({
           </datalist>
         </label>
 
-        {puesto === "analista" && (
+        {puesto === "analista" && !interna && (
           <div className="rgField">
             <span>¿Para qué?</span>
             <div className="rgChips">

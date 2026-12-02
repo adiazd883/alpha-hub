@@ -451,6 +451,21 @@ export const SIN_CLIENTE = new Set([
   "CRM Translation Auditing", "Team Auditing", "Key Solutions", "Client Assignation",
 ]);
 
+// Training disponible para TODOS los puestos: capacitación interna,
+// sin cliente (ya está en SIN_CLIENTE). Se agrega solo donde falte,
+// con código propio (TR-1) para no chocar con la numeración del PDF.
+const TRAINING_GRUPO: Grupo = {
+  categoria: "Capacitación",
+  codigo: "TR",
+  actividades: ["Training"],
+  descripciones: [TRAINING],
+};
+(Object.keys(CATALOGO) as Puesto[]).forEach((p) => {
+  if (!CATALOGO[p].some((g) => g.actividades.includes("Training"))) {
+    CATALOGO[p] = [...CATALOGO[p], TRAINING_GRUPO];
+  }
+});
+
 // Rap Sheet: actividades de paralegales solo en Gamma, numeradas RS-1…RS-5.
 CATALOGO.paralegal.push({
   categoria: "Rap Sheet (RS)",
