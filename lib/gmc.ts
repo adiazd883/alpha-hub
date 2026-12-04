@@ -54,23 +54,27 @@ const GMC_COLUMNS: Columns = {
   link: "R",
 };
 
+// Compartido: sección GOV. BRANCH (R–V). La columna REHAB & 485 (S) se
+// detecta por título aparte, por eso STATUS/EXPECTED/DONE son T/U/V.
 const NON_VAWA_SHARED: Columns = {
   cliente: "A",
   id: "B",
   receipt: "C",
   deadline: "F",
-  member: "R",
-  status: "S",
-  expected: "T",
-  done: "U",
-  link: "V",
+  member: "R", // GOV. BRANCH · MEMBER
+  status: "T", // GOV. BRANCH · STATUS
+  expected: "U", // GOV. BRANCH · EXPECTED DONE
+  done: "V", // GOV. BRANCH · DONE
+  link: null,
 };
 
+// Full GMC: la entrega se lleva en la sección FINAL PACKET (AO–AR).
 const NON_VAWA_FULL: Columns = {
   ...NON_VAWA_SHARED,
-  status: "AO",
-  expected: "AP",
-  done: "AQ",
+  member: "AO", // FINAL PACKET · MEMBER
+  status: "AP", // FINAL PACKET · STATUS
+  expected: "AQ", // FINAL PACKET · EXPECTED DONE
+  done: "AR", // FINAL PACKET · DONE
   link: null,
 };
 
