@@ -68,16 +68,6 @@ const NON_VAWA_SHARED: Columns = {
   link: null,
 };
 
-// Full GMC: la entrega se lleva en la sección FINAL PACKET (AO–AR).
-const NON_VAWA_FULL: Columns = {
-  ...NON_VAWA_SHARED,
-  member: "AO", // FINAL PACKET · MEMBER
-  status: "AP", // FINAL PACKET · STATUS
-  expected: "AQ", // FINAL PACKET · EXPECTED DONE
-  done: "AR", // FINAL PACKET · DONE
-  link: null,
-};
-
 const OTHER_COLUMNS: Columns = {
   cliente: "A",
   id: null,
@@ -137,11 +127,61 @@ function colIndex(letter: string) {
 const text = (v: unknown) =>
   (v === null || v === undefined ? "" : String(v)).trim();
 
-// Con UNFORMATTED_VALUE las fechas llegan como número de serie.
-function isoDate(v: unknown): string | null {
-  if (typeof v !== "number" || v <= 0) return null;
-  const d = new Date(Date.UTC(1899, 11, 30) + Math.floor(v) * 86400000);
-  return d.toISOString().slice(0, 10);
+const MONTHS: Record<string, number> = {
+  enero: 1, ene: 1, febrero: 2, feb: 2, marzo: 3, mar: 3, abril: 4, abr: 4,
+  mayo: 5, may: 5, junio: 6, jun: 6, julio: 7, jul: 7, agosto: 8, ago: 8,
+  septiembre: 9, setiembre: 9, sep: 9, sept: 9, octubre: 10, oct: 10,
+  noviembre: 11, nov: 11, diciembre: 12, dic: 12,
+};
+const pad = (n: number) => String(n).padStart(2, "0");
+
+// Año de referencia para fechas en texto sin año (p.ej. "22 de abril"):
+// el primer año que aparezca en la fila, o el año actual.
+function rowYear(row: unknown[]): number {
+  for (const cell of row) {
+    const m = String(cell ?? "").match(/\b(20\d{2})\b/);
+    if (m) return Number(m[1]);
+  }
+  return new Date().getUTCFullYear();
+}
+
+/*
+ * Fechas: con UNFORMATTED_VALUE las fechas reales llegan como número de serie,
+ * pero varias celdas están escritas como TEXTO en español ("miércoles, 22 de
+ * abril", "7-abr-2026", "abril 7, 2026"). Se parsean todas. Si el texto no
+ * trae año, se usa `refYear`.
+ */
+function isoDate(v: unknown, refYear?: number): string | null {
+  if (typeof v === "number") {
+    if (v <= 0) return null;
+    const d = new Date(Date.UTC(1899, 11, 30) + Math.floor(v) * 86400000);
+    return d.toISOString().slice(0, 10);
+  }
+  if (typeof v !== "string") return null;
+  let s = v.trim().toLowerCase();
+  if (!s || /^(n\/?a|-+|tbd|pendiente|na)$/i.test(s)) return null;
+  const year = refYear ?? new Date().getUTCFullYear();
+
+  // ISO: 2026-04-22
+  let m = s.match(/(\d{4})-(\d{2})-(\d{2})/);
+  if (m) return `${m[1]}-${m[2]}-${m[3]}`;
+
+  // quita día de la semana al inicio: "miércoles, " / "lun "
+  s = s.replace(/^[a-záéíóúñü]+\.?,?\s+/, "");
+
+  // "22 de abril" / "22 de abril de 2026"
+  m = s.match(/(\d{1,2})\s+de\s+([a-záéíóúü]+)(?:\s+de\s+(\d{4}))?/);
+  if (m && MONTHS[m[2]]) {
+    return `${m[3] ? Number(m[3]) : year}-${pad(MONTHS[m[2]])}-${pad(Number(m[1]))}`;
+  }
+  // "7-abr-2026" / "7 abr 2026"
+  m = s.match(/(\d{1,2})[-\s]([a-záéíóúü]+)[-\s](\d{4})/);
+  if (m && MONTHS[m[2]]) return `${m[3]}-${pad(MONTHS[m[2]])}-${pad(Number(m[1]))}`;
+  // "abril 7, 2026" / "feb 13, 2026"
+  m = s.match(/([a-záéíóúü]+)\.?\s+(\d{1,2}),?\s+(\d{4})/);
+  if (m && MONTHS[m[1]]) return `${m[3]}-${pad(MONTHS[m[1]])}-${pad(Number(m[2]))}`;
+
+  return null;
 }
 
 function quoted(tab: GmcTab) {
@@ -157,10 +197,12 @@ function rehabColumn(header: unknown[]): number {
   return norm.findIndex((h) => /REHAB/.test(h) && !/LINK|DONE|STATUS|FECHA|DATE/.test(h));
 }
 
-function columnsFor(tab: GmcTab, row: unknown[]): Columns {
+function columnsFor(tab: GmcTab): Columns {
   if (tab === "GMC") return GMC_COLUMNS;
   if (tab === "OTHER") return OTHER_COLUMNS;
-  return isFullNonVawa(row) ? NON_VAWA_FULL : NON_VAWA_SHARED;
+  // NON VAWA: la entrega y asignación viven en GOV. BRANCH (R–V), para full y
+  // compartido por igual. (La etiqueta Full/Compartido se sigue mostrando.)
+  return NON_VAWA_SHARED;
 }
 
 // TEAM con solo "GERSON" = full GMC; con alguien más = compartido.
@@ -175,8 +217,9 @@ function toItem(
   rowNumber: number,
   rehabCol = -1
 ): GmcItem | null {
-  const cols = columnsFor(tab, row);
+  const cols = columnsFor(tab);
   const get = (letter: string | null) => (letter ? row[colIndex(letter)] : "");
+  const refYear = rowYear(row);
 
   const cliente = text(get(cols.cliente));
   if (!cliente) return null;
@@ -190,7 +233,7 @@ function toItem(
     return null;
   }
 
-  const done = isoDate(get(cols.done));
+  const done = isoDate(get(cols.done), refYear);
   const rawStatus = text(get(cols.status)).toUpperCase();
 
   let tipo = "";
@@ -223,8 +266,8 @@ function toItem(
     member,
     parte: "principal",
     rehab: rehabCol >= 0 ? rehabName(row[rehabCol]) : "",
-    deadline: isoDate(get(cols.deadline)),
-    expected: isoDate(get(cols.expected)),
+    deadline: isoDate(get(cols.deadline), refYear),
+    expected: isoDate(get(cols.expected), refYear),
     done,
     // OTHER no tiene estatus: se deduce de la fecha de entrega.
     status:
@@ -308,7 +351,7 @@ export async function updateGmc(input: {
   const [headerRange, rowRange] = current.data.valueRanges || [];
   const rehabCol = rehabColumn((headerRange?.values?.[0] || []) as unknown[]);
   const cells = (rowRange?.values?.[0] || []) as unknown[];
-  const cols = columnsFor(tab, cells);
+  const cols = columnsFor(tab);
 
   if (text(cells[colIndex(cols.cliente)]) !== cliente.trim()) {
     throw new Error("La fila cambió en la Sheet. Recarga e intenta de nuevo.");
