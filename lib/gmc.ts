@@ -225,8 +225,16 @@ function toItem(
   if (!cliente) return null;
 
   const member = text(get(cols.member));
-  // GMC con N/A no necesita GMC: no se trabaja.
-  if (tab === "GMC" && /^n\/?a$/i.test(member)) return null;
+  const rawStatus = text(get(cols.status)).toUpperCase();
+
+  // GMC y NON VAWA: si el STATUS es N/A (no necesita GMC) o SPECIAL CASE,
+  // no cuenta como entrega.
+  if (
+    (tab === "GMC" || tab === "NON VAWA") &&
+    /^(N\/?A|SPECIAL CASE)$/.test(rawStatus)
+  ) {
+    return null;
+  }
 
   // OTHER ya resuelto por email, sin colaborador: no se considera.
   if (tab === "OTHER" && !member && /email/i.test(text(get(OTHER_DONE_MARK)))) {
@@ -234,7 +242,6 @@ function toItem(
   }
 
   const done = isoDate(get(cols.done), refYear);
-  const rawStatus = text(get(cols.status)).toUpperCase();
 
   let tipo = "";
   let detalle = "";
