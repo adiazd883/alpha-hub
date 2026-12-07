@@ -127,6 +127,15 @@ function colIndex(letter: string) {
 const text = (v: unknown) =>
   (v === null || v === undefined ? "" : String(v)).trim();
 
+// Alias de colaboradores: misma persona con otro nombre. Se unifica para
+// que la rendición cuente sus entregas juntas.
+const NAME_ALIASES: Record<string, string> = {
+  YARETH: "MARTHA",
+};
+function canonName(name: string): string {
+  return NAME_ALIASES[name.trim().toUpperCase()] || name;
+}
+
 const MONTHS: Record<string, number> = {
   enero: 1, ene: 1, febrero: 2, feb: 2, marzo: 3, mar: 3, abril: 4, abr: 4,
   mayo: 5, may: 5, junio: 6, jun: 6, julio: 7, jul: 7, agosto: 8, ago: 8,
@@ -224,7 +233,7 @@ function toItem(
   const cliente = text(get(cols.cliente));
   if (!cliente) return null;
 
-  const member = text(get(cols.member));
+  const member = canonName(text(get(cols.member)));
   const rawStatus = text(get(cols.status)).toUpperCase();
 
   // GMC y NON VAWA: si el STATUS es N/A (no necesita GMC) o SPECIAL CASE,
@@ -287,7 +296,7 @@ function toItem(
 // Vacío, N/A o guion = no lleva Rehab.
 function rehabName(v: unknown) {
   const name = text(v);
-  return /^(n\/?a|-+|no|ninguno)$/i.test(name) ? "" : name;
+  return /^(n\/?a|-+|no|ninguno)$/i.test(name) ? "" : canonName(name);
 }
 
 // La fila y, si tiene colaborador de Rehab, su entrega de Rehab.
