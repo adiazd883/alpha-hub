@@ -446,7 +446,7 @@ CATALOGO.gmc_tl = juntar(TL_UNIVERSALES, TL_TASKS, GB_SUPERVISION, SR_SUPERVISIO
 export const SIN_CLIENTE = new Set([
   ...CATALOGO.atty_scarlet.flatMap((g) => g.actividades),
   ...CATALOGO.atty_galilea.flatMap((g) => g.actividades),
-  "Training", "Registros", ACTIVIDAD_EXTRAORDINARIA, "Sheet Management", "Status", "Team FU",
+  "Training", "Junta TL", "Registros", ACTIVIDAD_EXTRAORDINARIA, "Sheet Management", "Status", "Team FU",
   "Plan Up", "Colab. Incidence validation", "Other teams communications", "Soft Accounting",
   "CRM Translation Auditing", "Team Auditing", "Key Solutions", "Client Assignation",
 ]);
@@ -463,6 +463,20 @@ const TRAINING_GRUPO: Grupo = {
 (Object.keys(CATALOGO) as Puesto[]).forEach((p) => {
   if (!CATALOGO[p].some((g) => g.actividades.includes("Training"))) {
     CATALOGO[p] = [...CATALOGO[p], TRAINING_GRUPO];
+  }
+});
+
+// Junta TL disponible para TODOS los puestos (sin importar el cargo):
+// reunión con el Team Lead; interna, sin cliente (ya está en SIN_CLIENTE).
+const JUNTA_TL_GRUPO: Grupo = {
+  categoria: "Junta TL",
+  codigo: "JTL",
+  actividades: ["Junta TL"],
+  descripciones: ["Junta o reunión con el Team Lead (seguimiento, feedback, planeación)."],
+};
+(Object.keys(CATALOGO) as Puesto[]).forEach((p) => {
+  if (!CATALOGO[p].some((g) => g.actividades.includes("Junta TL"))) {
+    CATALOGO[p] = [...CATALOGO[p], JUNTA_TL_GRUPO];
   }
 });
 
