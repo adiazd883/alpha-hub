@@ -3705,7 +3705,8 @@ button {
 }
 
 .accountabilitySwitchTag,
-.accountabilityAdvancedTag {
+.accountabilityAdvancedTag,
+.accountabilityAttyTag {
   flex: 0 0 auto;
   padding: 3px 6px;
   border-radius: 999px;
@@ -3713,6 +3714,11 @@ button {
   font-weight: 850;
   letter-spacing: 0.04em;
   white-space: nowrap;
+}
+
+.accountabilityAttyTag {
+  background: #f3e9fb;
+  color: #6b4fa0;
 }
 
 .accountabilitySwitchTag {
