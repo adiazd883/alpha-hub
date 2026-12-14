@@ -604,12 +604,15 @@ const classifyDate = (date: Date): KpiType => {
    ========================= */
 
 // Tipos de caso que entran al calendario y a los KPIs de MGM.
+// REJECTION (Gamma): mismo COMMITMENT; el hito de revisión se
+// llama "Atty Review" en vez de "MGM Review".
 const CALENDAR_CASE_TYPES = [
   "DUE DATE",
   "NO DUE DATE",
   "NOID",
   "DD NOID",
   "RESUBMISSION",
+  "REJECTION",
 ];
 
 const getMgmKpi = (row: CaseRow): KpiType => {
