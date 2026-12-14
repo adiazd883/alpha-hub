@@ -143,6 +143,8 @@ type AccountabilityStageResult = {
     noteKey: string;
     // Adelantada que cubrió a este cliente no entregado.
     switchWith?: string;
+    // REJECTION en la etapa mgm: el hito se llama "Atty Review".
+    atty?: boolean;
   }[];
   advancedRows: {
     client: string;
@@ -151,6 +153,7 @@ type AccountabilityStageResult = {
     noteKey: string;
     // Cliente de la meta que esta adelantada cubrió.
     covers?: string;
+    atty?: boolean;
   }[];
 };
 
@@ -4080,6 +4083,9 @@ export default function Home() {
                       switchWith: switchOf.has(item)
                         ? clientOf(switchOf.get(item)!.row)
                         : undefined,
+                      atty:
+                        stage === "mgm" &&
+                        norm(item.row["DUE DATE/NO DUE DATE"] || "") === "REJECTION",
                     })),
                 advancedRows:
                   advancedSorted
@@ -4103,6 +4109,9 @@ export default function Home() {
                       covers: coverOf.has(item)
                         ? clientOf(coverOf.get(item)!.row)
                         : undefined,
+                      atty:
+                        stage === "mgm" &&
+                        norm(item.row["DUE DATE/NO DUE DATE"] || "") === "REJECTION",
                     })),
               };
 
@@ -8387,6 +8396,15 @@ export default function Home() {
                                     <div className="accountabilityClientCell">
                                       <strong>{item.client}</strong>
 
+                                      {item.atty && (
+                                        <span
+                                          className="accountabilityAttyTag"
+                                          title="Hito de revisión: Atty Review (REJECTION)"
+                                        >
+                                          ATTY REVIEW
+                                        </span>
+                                      )}
+
                                       {item.backlog && (
                                         <span className="accountabilityBacklogTag">
                                           BACKLOG
@@ -8437,6 +8455,15 @@ export default function Home() {
                                       <span className="accountabilityAdvancedTag">
                                         ADELANTADA
                                       </span>
+
+                                      {item.atty && (
+                                        <span
+                                          className="accountabilityAttyTag"
+                                          title="Hito de revisión: Atty Review (REJECTION)"
+                                        >
+                                          ATTY REVIEW
+                                        </span>
+                                      )}
 
                                       {item.covers && (
                                         <span
@@ -9450,10 +9477,17 @@ export default function Home() {
                 : mgmDeadline === "uscis" ? NONVAWA_DEADLINE_INTERNO_DATE_HEADER : NONVAWA_USCIS_DATE_HEADER;
             return parseDateOnly(event.row[header] || "");
           };
-          const originLabel = (event: MergedReviewEvent) =>
-            event.origin === "vawa" && isGeneral && event.row.__celula
-              ? `VAWA · ${vistaLabel(event.row.__celula as Celula)}`
-              : MGM_ORIGIN_LABEL[event.origin];
+          const originLabel = (event: MergedReviewEvent) => {
+            const base =
+              event.origin === "vawa" && isGeneral && event.row.__celula
+                ? `VAWA · ${vistaLabel(event.row.__celula as Celula)}`
+                : MGM_ORIGIN_LABEL[event.origin];
+            // REJECTION (Gamma): el hito de revisión se llama "Atty Review".
+            const esRejection =
+              event.origin === "vawa" &&
+              norm(event.row["DUE DATE/NO DUE DATE"] || "") === "REJECTION";
+            return esRejection ? `${base} · Atty Review` : base;
+          };
           const eventClass = (event: MergedReviewEvent) => `mgmTono-${mgmTono(event.status)}`;
           const porTono = (t: MgmTono) => monthEvents.filter((e) => mgmTono(e.status) === t).length;
           const fechaLabel = mgmDeadline === "uscis" ? "Deadline USCIS" : "Deadline interno";
