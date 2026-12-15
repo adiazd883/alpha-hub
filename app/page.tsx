@@ -9221,21 +9221,18 @@ export default function Home() {
                         </div>
 
                         <div className="calendarEvents">
-                          {dayEvents.map(({ row, completed }) => {
+                          {dayEvents.map(({ row }) => {
                             const status = row[NW_STATUS_HEADER] || "";
-                            const deliveryType = classifyDate(day);
+                            const sentUscis =
+                              norm(status) === "SENT TO USCIS";
 
                             return (
                               <button
                                 key={rowKey(row)}
                                 className={`calendarEvent ${
-                                  completed
+                                  sentUscis
                                     ? "calendarEventDelivered"
-                                    : deliveryType === "backlog"
-                                    ? "calendarEventBacklog"
-                                    : deliveryType === "pending"
-                                    ? "calendarEventPending"
-                                    : "calendarEventFuture"
+                                    : "calendarEventPending"
                                 }`}
                                 onClick={() => setNwSelectedRow(row)}
                               >
@@ -9243,9 +9240,9 @@ export default function Home() {
                                   {row[NW_CLIENT_HEADER] || "Sin cliente"}
                                 </strong>
 
-                                {completed ? (
+                                {sentUscis ? (
                                   <span className="deliveredEventLabel">
-                                    ✓ Completada
+                                    ✓ Sent to USCIS
                                   </span>
                                 ) : status ? (
                                   <span>{status}</span>
