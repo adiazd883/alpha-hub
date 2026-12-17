@@ -29,12 +29,10 @@ const REASSIGNMENT_FIELDS = new Set(["PL ASSIGNED"]);
  * PL ASSIGNED de la Sheet.
  */
 const PL_ASSIGNED_OPTIONS = new Set([
-  "PAOLA",
+  "PAO",
   "GMC",
-  "DAN U",
-  "CARLOS ARTURO",
-  "MAYLA",
-  "LIZ",
+  "JAZ",
+  "GALI",
 ]);
 
 /*
@@ -120,15 +118,20 @@ export async function POST(req: NextRequest) {
     const plAssignedKey = Object.keys(changes).find(
       (header) => header.trim().toUpperCase() === "PL ASSIGNED"
     );
-    if (
-      plAssignedKey &&
-      changes[plAssignedKey] &&
-      !PL_ASSIGNED_OPTIONS.has(changes[plAssignedKey])
-    ) {
-      return NextResponse.json(
-        { error: "Asignación inválida" },
-        { status: 400 }
+    if (plAssignedKey && changes[plAssignedKey]) {
+      const plParts = changes[plAssignedKey]
+        .split(",")
+        .map((s: string) => s.trim())
+        .filter(Boolean);
+      const invalidPl = plParts.find(
+        (p: string) => !PL_ASSIGNED_OPTIONS.has(p)
       );
+      if (invalidPl) {
+        return NextResponse.json(
+          { error: `Asignación inválida: ${invalidPl}` },
+          { status: 400 }
+        );
+      }
     }
 
     const statusKey = Object.keys(changes).find(
