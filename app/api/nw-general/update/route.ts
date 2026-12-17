@@ -3,9 +3,9 @@ import { updateSheetCase } from "@/lib/sheets";
 import { getSession } from "@/lib/session";
 
 /*
- * Los calendarios "Deadline Interno" y "Revisión CS" de NW GENERAL
- * permiten cambiar estos campos. "Deadline del Recibo" nunca llama
- * a esta ruta (es de solo lectura).
+ * Los calendarios de NW GENERAL ("Deadline del Recibo", "Deadline
+ * Interno" y "Revisión CS") permiten cambiar estos campos desde el
+ * HUB, ya que el equipo dejó de editar la Sheet directamente.
  */
 const EDITABLE_FIELDS = new Set([
   "GENERAL STATUS",
