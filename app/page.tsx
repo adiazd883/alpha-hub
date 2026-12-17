@@ -9962,6 +9962,7 @@ export default function Home() {
                     (h) => norm(h) === normHeader
                   );
                   const editableFieldsForKind =
+                    nwCalendarKind === "due" ||
                     nwCalendarKind === "interno"
                       ? NW_EDITABLE_FIELDS
                       : nwCalendarKind === "revisioncs"
