@@ -245,12 +245,10 @@ const NW_REASSIGNMENT_FIELDS = ["PL ASSIGNED"];
 const NW_PL_ASSIGNED_HEADER = "PL ASSIGNED";
 
 const NW_PL_ASSIGNED_OPTIONS = [
-  "PAOLA",
+  "PAO",
   "GMC",
-  "DAN U",
-  "CARLOS ARTURO",
-  "MAYLA",
-  "LIZ",
+  "JAZ",
+  "GALI",
 ];
 
 const NW_TEXTAREA_FIELDS = ["EVIDENCE NEEDED"];
@@ -4443,9 +4441,12 @@ export default function Home() {
       );
     }
 
-    return nwData.rows.filter(
-      (row) =>
-        (row[NW_PL_ASSIGNED_HEADER] || "").trim() === nwPlFilter
+    return nwData.rows.filter((row) =>
+      (row[NW_PL_ASSIGNED_HEADER] || "")
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .includes(nwPlFilter)
     );
   }, [nwData.rows, nwPlFilter]);
 
@@ -10019,23 +10020,40 @@ export default function Home() {
                           ))}
                         </select>
                       ) : isPlAssigned ? (
-                        <select
-                          defaultValue={value}
-                          onChange={(e) =>
-                            saveNwField(
-                              Number(nwSelectedRow.__row),
-                              header,
-                              e.target.value
-                            )
-                          }
+                        <div
+                          className="teamStageTabs"
+                          style={{ flexWrap: "wrap" }}
                         >
-                          <option value="">—</option>
-                          {NW_PL_ASSIGNED_OPTIONS.map((opt) => (
-                            <option key={opt} value={opt}>
-                              {opt}
-                            </option>
-                          ))}
-                        </select>
+                          {NW_PL_ASSIGNED_OPTIONS.map((opt) => {
+                            const active =
+                              selectedRequirements.includes(opt);
+
+                            return (
+                              <button
+                                key={opt}
+                                type="button"
+                                className={
+                                  active ? "stageTab active" : "stageTab"
+                                }
+                                onClick={() => {
+                                  const next = active
+                                    ? selectedRequirements.filter(
+                                        (s) => s !== opt
+                                      )
+                                    : [...selectedRequirements, opt];
+
+                                  saveNwField(
+                                    Number(nwSelectedRow.__row),
+                                    header,
+                                    next.join(", ")
+                                  );
+                                }}
+                              >
+                                {opt}
+                              </button>
+                            );
+                          })}
+                        </div>
                       ) : isRequirements ? (
                         <div
                           className="teamStageTabs"
