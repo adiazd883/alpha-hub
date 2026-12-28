@@ -124,6 +124,7 @@ export async function tomarFoto(force = false) {
     }
     if (eventos.length) await redis(["RPUSH", EVENTOS_KEY, ...eventos.map((e) => JSON.stringify(e))]);
     if (!anterior) await redis(["SET", BASE_KEY, fecha]);
+    if (eventos.length || !anterior) invalidarMovimientos();
     await setJson(FOTO_KEY, { tomada: new Date().toISOString(), casos });
     return { nuevos: eventos.length, omitida: false };
   } finally {
@@ -131,7 +132,17 @@ export async function tomarFoto(force = false) {
   }
 }
 
+// Caché en memoria (por instancia, TTL corto) del LRANGE completo de eventos,
+// invalidado al tomar foto (cuando se agregan movimientos). Evita rejalar toda
+// la lista en cada carga de la vista de movimientos.
+const LIST_TTL_MS = 60_000;
+let _cache: { at: number; data: { eventos: Movimiento[]; desde: string | null } } | null = null;
+function invalidarMovimientos() {
+  _cache = null;
+}
+
 export async function listarMovimientos(): Promise<{ eventos: Movimiento[]; desde: string | null }> {
+  if (_cache && Date.now() - _cache.at < LIST_TTL_MS) return _cache.data;
   const raw = ((await redis(["LRANGE", EVENTOS_KEY, 0, -1])) || []) as string[];
   const eventos: Movimiento[] = [];
   raw.forEach((s) => {
@@ -142,5 +153,7 @@ export async function listarMovimientos(): Promise<{ eventos: Movimiento[]; desd
     }
   });
   const desde = ((await redis(["GET", BASE_KEY])) as string | null) || null;
-  return { eventos, desde };
+  const data = { eventos, desde };
+  _cache = { at: Date.now(), data };
+  return data;
 }
