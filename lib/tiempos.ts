@@ -589,10 +589,27 @@ function conNombreActual(r: Registro): Registro {
   return actual && actual !== r.nombre ? { ...r, nombre: actual } : r;
 }
 
+/*
+ * Caché en memoria (por instancia) del histórico completo. listRegistros()
+ * hace HGETALL de todo el hash; sin caché, cada carga de la vista de equipo
+ * (Admin/Manager/TL/CS) vuelve a jalar el dataset entero → mucho bandwidth en
+ * Upstash. Con un TTL corto, las ráfagas de recargas y los cambios de pestaña
+ * reusan una sola lectura. Se invalida al guardar/borrar para no servir viejo.
+ * La vista propia (registrosDe) NO depende de esto, así que quien registra ve
+ * sus cambios al instante; el agregado del equipo tolera unos segundos.
+ */
+const LIST_TTL_MS = 60_000;
+let _listCache: { at: number; rows: Registro[] } | null = null;
+function invalidarListCache() {
+  _listCache = null;
+}
+
 export async function listRegistros(): Promise<Registro[]> {
+  if (_listCache && Date.now() - _listCache.at < LIST_TTL_MS) return _listCache.rows;
   const flat: string[] = (await redis(["HGETALL", KEY])) || [];
   const out: Registro[] = [];
   for (let i = 1; i < flat.length; i += 2) out.push(conNombreActual(JSON.parse(flat[i]) as Registro));
+  _listCache = { at: Date.now(), rows: out };
   return out;
 }
 
@@ -630,11 +647,13 @@ export async function registrosDe(email: string): Promise<Registro[]> {
 export async function saveRegistro(r: Registro) {
   await redis(["HSET", KEY, r.id, JSON.stringify(r)]);
   await redis(["SADD", idxKey(r.email), r.id]);
+  invalidarListCache();
 }
 
 export async function deleteRegistro(r: Pick<Registro, "id" | "email">) {
   await redis(["HDEL", KEY, r.id]);
   await redis(["SREM", idxKey(r.email), r.id]);
+  invalidarListCache();
 }
 
 export const newId = () => randomUUID();
