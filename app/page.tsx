@@ -372,6 +372,22 @@ const mgmTono = (status = ""): MgmTono =>
     : "gris";
 
 /*
+ * Color del evento en el calendario de NW GENERAL, por GENERAL STATUS
+ * y si la fecha ya venció (se "quemó") sin haberse entregado:
+ * - Verde fuerte: SENT TO USCIS (ya salió).
+ * - Verde claro: READY TO PRINT (listo para imprimir).
+ * - Rojo: SPECIAL CASE, o vencido sin SENT TO USCIS ni READY TO PRINT.
+ * - Amarillo: WORKING o cualquier otro estatus que aún no se quema.
+ */
+const nwCalEventClass = (status = "", vencido = false): string => {
+  const s = norm(status);
+  if (s === "SENT TO USCIS") return "calendarEventSent";
+  if (s === "READY TO PRINT") return "calendarEventReady";
+  if (s === "SPECIAL CASE" || vencido) return "calendarEventBacklog";
+  return "calendarEventPending";
+};
+
+/*
  * MGM Review por deadline interno o por deadline con USCIS:
  * - VAWA: COMMITMENT / DEADLINE (ADMINs).
  * - NON-VAWA: DEADLINE INTERNO / Due Date (NW GENERAL).
@@ -9226,15 +9242,21 @@ export default function Home() {
                             const status = row[NW_STATUS_HEADER] || "";
                             const sentUscis =
                               norm(status) === "SENT TO USCIS";
+                            const vencido =
+                              day.getTime() <
+                              new Date(
+                                new Date().getFullYear(),
+                                new Date().getMonth(),
+                                new Date().getDate()
+                              ).getTime();
 
                             return (
                               <button
                                 key={rowKey(row)}
-                                className={`calendarEvent ${
-                                  sentUscis
-                                    ? "calendarEventDelivered"
-                                    : "calendarEventPending"
-                                }`}
+                                className={`calendarEvent ${nwCalEventClass(
+                                  status,
+                                  vencido
+                                )}`}
                                 onClick={() => setNwSelectedRow(row)}
                               >
                                 <strong>

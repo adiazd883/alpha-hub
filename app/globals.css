@@ -1500,6 +1500,36 @@ button {
 }
 
 /*
+ * NW GENERAL: verde fuerte = Sent to USCIS, verde claro = Ready to Print.
+ */
+.calendarEventSent {
+  border-left-color:
+    #1e8a4c;
+
+  background:
+    #c6efd4;
+
+  color:
+    #175c34;
+}
+
+.calendarEventSent
+.deliveredEventLabel {
+  color: #175c34;
+}
+
+.calendarEventReady {
+  border-left-color:
+    #7cc698;
+
+  background:
+    #eefcf2;
+
+  color:
+    #3f7d58;
+}
+
+/*
  * Calendarios combinados (CS, MGM Review): mientras no esté
  * entregado, el color identifica el origen (VAWA vs NON-VAWA)
  * en vez de la urgencia, para distinguirlos sin leer la etiqueta.
