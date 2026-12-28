@@ -1007,12 +1007,23 @@ function GmcAccountability({ items }: { items: GmcItem[] }) {
   const weekEnd = porMes ? finDeMes(mes) : iso(addDays(parse(weekSel), 6));
   const periodo = porMes ? "mes" : "semana";
 
+  // Lunes de la semana en curso real. El backlog solo cuenta cuando
+  // la semana de la entrega YA terminó: al auditar una semana futura,
+  // lo de la semana en curso (que aún no vence) no debe salir como
+  // backlog; solo se muestran las entregas con fecha esa semana.
+  const currentWeekStart = iso(mondayOf(new Date()));
+
   const byPerson = new Map<string, Map<Category, { meta: AccountRow[]; advanced: AccountRow[] }>>();
   items.forEach((item) => {
     const expected = item.expected || item.done;
     if (!expected) return;
     const done = item.done || (item.status === "READY" ? expected : null);
-    const inMeta = expected <= weekEnd && (!done || done >= weekStart);
+    // En la meta de la semana auditada: lo programado dentro de la
+    // semana, o backlog real (su semana ya pasó). Lo que cae entre la
+    // semana en curso y la semana auditada todavía no vence y se omite.
+    const dueByWeekEnd = expected <= weekEnd;
+    const scheduledOrVencido = expected >= weekStart || expected < currentWeekStart;
+    const inMeta = dueByWeekEnd && scheduledOrVencido && (!done || done >= weekStart);
     const advanced = expected > weekEnd && !!done && done >= weekStart && done <= weekEnd;
     if (!inMeta && !advanced) return;
 
