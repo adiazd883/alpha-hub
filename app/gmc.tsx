@@ -216,7 +216,8 @@ export default function Gmc() {
   const kpis = {
     semana: visible.filter((i) => inWeek(i.expected)).length,
     entregadasSemana: visible.filter((i) => inWeek(i.done)).length,
-    vencidas: visible.filter((i) => !delivered(i) && i.expected && i.expected < today).length,
+    // Backlog real: solo lo de semanas anteriores (la semana en curso aún no vence).
+    vencidas: visible.filter((i) => !delivered(i) && i.expected && i.expected < weekStart).length,
     proximas: visible.filter((i) => !delivered(i) && !!i.expected && i.expected > weekEnd).length,
   };
 
@@ -526,6 +527,10 @@ export default function Gmc() {
                       {week.map((day) => {
                         const key = iso(day);
                         const events = byDay.get(key) || [];
+                        // El backlog (rojo) solo cuenta cuando la semana ya
+                        // pasó: dentro de la semana en curso, aunque el día ya
+                        // haya pasado, la entrega sigue siendo de "esta semana".
+                        const dayWeekStart = iso(mondayOf(day));
                         return (
                           <div
                             key={key}
@@ -541,9 +546,9 @@ export default function Gmc() {
                                   className={`calendarEvent ${
                                     delivered(i)
                                       ? "calendarEventDelivered"
-                                      : key < today
+                                      : dayWeekStart < weekStart
                                         ? "calendarEventBacklog"
-                                        : key === today
+                                        : dayWeekStart === weekStart
                                           ? "calendarEventPending"
                                           : "calendarEventFuture"
                                   } ${!delivered(i) && !i.member ? "calendarEventUnassigned" : ""}`}
