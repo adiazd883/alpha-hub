@@ -37,7 +37,16 @@ export type GmcComm = {
   editado?: string;
 };
 
+// Caché en memoria (por instancia, TTL corto) del HGETALL completo, invalidado
+// al guardar/borrar. Evita rejalar todas las comunicaciones en cada carga.
+const LIST_TTL_MS = 60_000;
+let _cache: { at: number; rows: GmcComm[] } | null = null;
+function invalidar() {
+  _cache = null;
+}
+
 export async function listGmcComms(): Promise<GmcComm[]> {
+  if (_cache && Date.now() - _cache.at < LIST_TTL_MS) return _cache.rows;
   const flat: string[] = (await redis(["HGETALL", KEY])) || [];
   const out: GmcComm[] = [];
   for (let i = 1; i < flat.length; i += 2) {
@@ -47,6 +56,7 @@ export async function listGmcComms(): Promise<GmcComm[]> {
       // Registro dañado: se ignora.
     }
   }
+  _cache = { at: Date.now(), rows: out };
   return out;
 }
 
@@ -57,10 +67,12 @@ export async function getGmcComm(id: string) {
 
 export async function saveGmcComm(c: GmcComm) {
   await redis(["HSET", KEY, c.id, JSON.stringify(c)]);
+  invalidar();
 }
 
 export async function deleteGmcComm(id: string) {
   await redis(["HDEL", KEY, id]);
+  invalidar();
 }
 
 export const newGmcCommId = () => randomUUID();
