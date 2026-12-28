@@ -12,7 +12,20 @@ import type { Person, Puesto, Regreso } from "@/lib/regresos";
 const REGRESOS_KEY = "hub:regresos-v1";
 const ROSTER_KEY = "hub:regresos-roster-v1";
 
+/*
+ * Caché en memoria (por instancia, TTL corto) del histórico de regresos.
+ * Igual que en tiempos: evita rehacer el HGETALL completo en cada carga de la
+ * vista del equipo, que es lo que dispara el bandwidth de Upstash. Se invalida
+ * al guardar/borrar.
+ */
+const LIST_TTL_MS = 60_000;
+let _listCache: { at: number; rows: Regreso[] } | null = null;
+function invalidarListCache() {
+  _listCache = null;
+}
+
 export async function listRegresos(): Promise<Regreso[]> {
+  if (_listCache && Date.now() - _listCache.at < LIST_TTL_MS) return _listCache.rows;
   const flat: string[] = (await redis(["HGETALL", REGRESOS_KEY])) || [];
   const out: Regreso[] = [];
   for (let i = 1; i < flat.length; i += 2) {
@@ -22,7 +35,9 @@ export async function listRegresos(): Promise<Regreso[]> {
       // Un registro dañado no tumba la lista.
     }
   }
-  return out.sort((a, b) => b.creado.localeCompare(a.creado));
+  out.sort((a, b) => b.creado.localeCompare(a.creado));
+  _listCache = { at: Date.now(), rows: out };
+  return out;
 }
 
 export async function getRegreso(id: string): Promise<Regreso | null> {
@@ -32,10 +47,12 @@ export async function getRegreso(id: string): Promise<Regreso | null> {
 
 export async function saveRegreso(r: Regreso) {
   await redis(["HSET", REGRESOS_KEY, r.id, JSON.stringify(r)]);
+  invalidarListCache();
 }
 
 export async function deleteRegreso(id: string) {
   await redis(["HDEL", REGRESOS_KEY, id]);
+  invalidarListCache();
 }
 
 export function newId() {
