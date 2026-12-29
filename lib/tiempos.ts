@@ -449,6 +449,7 @@ export const SIN_CLIENTE = new Set([
   "Training", "Junta TL", "Registros", ACTIVIDAD_EXTRAORDINARIA, "Sheet Management", "Status", "Team FU",
   "Plan Up", "Colab. Incidence validation", "Other teams communications", "Soft Accounting",
   "CRM Translation Auditing", "Team Auditing", "Key Solutions", "Client Assignation",
+  "ELABORACION DE IC",
 ]);
 
 // Training disponible para TODOS los puestos: capacitación interna,
@@ -477,6 +478,20 @@ const JUNTA_TL_GRUPO: Grupo = {
 (Object.keys(CATALOGO) as Puesto[]).forEach((p) => {
   if (!CATALOGO[p].some((g) => g.actividades.includes("Junta TL"))) {
     CATALOGO[p] = [...CATALOGO[p], JUNTA_TL_GRUPO];
+  }
+});
+
+// ELABORACION DE IC disponible para TODOS los puestos: interna, sin cliente
+// (ya está en SIN_CLIENTE). Código propio (IC-1) para no chocar con el PDF.
+const ELABORACION_IC_GRUPO: Grupo = {
+  categoria: "Elaboración de IC",
+  codigo: "IC",
+  actividades: ["ELABORACION DE IC"],
+  descripciones: ["Elaboración de IC."],
+};
+(Object.keys(CATALOGO) as Puesto[]).forEach((p) => {
+  if (!CATALOGO[p].some((g) => g.actividades.includes("ELABORACION DE IC"))) {
+    CATALOGO[p] = [...CATALOGO[p], ELABORACION_IC_GRUPO];
   }
 });
 
