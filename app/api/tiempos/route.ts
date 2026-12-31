@@ -15,6 +15,7 @@ import {
   SIN_CLIENTE,
   TEAM_ROLES,
   teamScope,
+  VE_ADEMAS,
   LONG_HOURS,
   MAX_DAYS_BACK,
   PUESTO_POR_ROL,
@@ -89,9 +90,15 @@ export async function GET(req: NextRequest) {
     // Solo los registros de quien pide (no todo el historial del equipo).
     const mine = await registrosDe(session.email);
     const scope = teamScope(session.role, me.celulas);
+    // Visibilidad extra puntual: correos que este líder ve además de su célula.
+    const extra = (VE_ADEMAS[session.email.toLowerCase()] || []).map((e) => e.toLowerCase());
     // El historial completo solo se lee para quien ve al equipo.
     const team = me.canSeeTeam
-      ? (await listRegistros()).filter((r) => r.inicio >= since && (!scope || scope.includes(r.celula)))
+      ? (await listRegistros()).filter(
+          (r) =>
+            r.inicio >= since &&
+            ((!scope || scope.includes(r.celula)) || extra.includes(r.email.toLowerCase()))
+        )
       : [];
     // Clientes de GMC (pestañas GMC, NON VAWA y OTHER) o de Atty (calendario).
     const vista = req.nextUrl.searchParams.get("celula");
