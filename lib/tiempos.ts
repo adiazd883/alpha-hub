@@ -572,6 +572,16 @@ export function teamScope(role: string, celulas: TiemposCelula[]): TiemposCelula
   return ["ADMIN", "MANAGER", "COORDINATOR"].includes(role) ? null : celulas;
 }
 
+/*
+ * Visibilidad extra puntual: deja que un líder vea ADEMÁS los registros de
+ * personas específicas que están fuera de su célula (por correo). Solo suma
+ * visibilidad de tiempos; no cambia el equipo de esas personas ni les da nada
+ * más. Hoy: Fernando P (TL Gamma) ve a Diana P (Gov Branch). Correos en minúsculas.
+ */
+export const VE_ADEMAS: Record<string, string[]> = {
+  "aperezn@supportmendoza.com": ["dgutierrezve@supportmendoza.com"],
+};
+
 export const LONG_HOURS = 4;
 export const MAX_DAYS_BACK = 1;
 
